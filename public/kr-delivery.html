@@ -1,0 +1,434 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#6B2D16"/>
+  <meta name="description" content="Parada Obrigatória - Hambúrgueres, porções e bebidas"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="ParadaObrigatoria"/>
+  <link rel="icon" type="image/png" href="/Delivery-192.png"/>
+  <link rel="apple-touch-icon" href="/Delivery-512.png"/>
+  <link rel="manifest" href="/site.webmanifest"/>
+  <meta property="og:image" content="/Delivery.png"/>
+  <meta name="twitter:image" content="/Delivery.png"/>
+  <title>Parada Obrigatória</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <link rel="stylesheet" href="kr-delivery.css"/>
+</head>
+<body>
+<!-- SPLASH -->
+<div class="splash" id="splash">
+  <div class="splash-logo">
+    <img class="brand-icon splash-brand-icon" src="/Delivery-192.png" alt="Parada Obrigatória"/>
+    <span class="splash-brand-text">Parada Obrigatória</span>
+  </div>
+  <p class="splash-sub">Hambúrguer, porção e bebida na sua mão</p>
+  <div class="splash-bar"><div class="splash-fill"></div></div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app" style="display:none">
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-logo">
+        <img class="brand-icon header-brand-icon" src="/Delivery-192.png" alt="ParadaObrigatoria"/>
+        <span class="header-brand-text">Parada Obrigatoria</span>
+      </div>
+      <div class="header-tools">
+        <button class="header-center" onclick="openLocationModal()" aria-label="Definir endereco de entrega">
+          <span class="loc-icon">&#128205;</span><span id="locationText">Onde entregar?</span>
+        </button>
+        <div class="header-search">
+          <div class="search-box">
+            <span class="search-icon">&#128269;</span>
+            <input type="text" id="searchInput" placeholder="Buscar lanches, bebidas ou porções..." oninput="filterProducts(this.value)"/>
+            <button class="search-clear" id="searchClear" onclick="clearSearch()" style="display:none">x</button>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="cart-btn" id="cartBtn" onclick="openCart()">&#128722; <span class="cart-count" id="cartCount">0</span></button>
+        <button class="account-btn" id="accountBtn" onclick="toggleAccountMenu()" aria-label="Abrir conta">
+          <span id="accountAvatar">&#128100;</span>
+        </button>
+        <button class="admin-fab admin-header-btn" onclick="openAdmin()" title="Admin">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="pages">
+
+    <!-- HOME -->
+    <div class="page active home-page" id="pageHome">
+      <section class="hero-banner">
+        <div class="hero-content">
+          <div class="hero-badge">&#x1F525; Entrega em at&eacute; 40 min</div>
+          <h1 class="hero-title">Hambúrgueres<br><span>Porções</span><br>e bebidas no ponto</h1>
+          <p class="hero-sub">Hambúrgueres suculentos,<br>porções quentinhas<br>e bebidas geladas</p>
+        </div>
+        <div class="hero-media">
+          <img class="hero-burger-image" src="imagem/hamburguer.png" alt="Hambúrguer"/>
+        </div>
+      </section>
+      <section class="section home-section">
+        <h2 class="section-title">Categorias</h2>
+        <div class="categories-scroll" id="categoriesScroll">
+          <button class="cat-pill active" onclick="filterCat('todos', this)">Todos</button>
+        </div>
+      </section>
+      <section class="section home-section products-section">
+        <div class="products-head">
+          <h2 class="section-title" id="productsTitle">Todos os produtos</h2>
+        </div>
+        <div class="products-grid" id="productsGrid">
+          <div class="loading-state"><div class="spinner"></div><p>Carregando produtos...</p></div>
+        </div>
+        <div class="empty-state" id="emptyState" style="display:none">
+          <div class="empty-icon">&#x1F50D;</div><p>Nenhum produto encontrado</p>
+          <button onclick="clearSearch()">Ver todos</button>
+        </div>
+      </section>
+      <footer class="home-footer">
+        <div class="home-footer-title">Parada Obrigatória • Recreio-MG</div>
+        <div class="home-footer-sub">Delivery e retirada local • Seg a Dom, 18h às 23h30</div>
+      </footer>
+    </div>
+
+    <!-- CART -->
+    <div class="page" id="pageCart">
+      <div class="page-header">
+        <button class="back-btn" onclick="goHome()">&larr;</button>
+        <h2>Seu Pedido</h2>
+        <button class="clear-cart-btn" onclick="clearCart()">Limpar</button>
+      </div>
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-empty" id="cartEmpty" style="display:none">
+        <div style="font-size:64px">&#x1F6D2;</div><p>Seu carrinho est&aacute; vazio</p>
+        <button class="btn-primary" onclick="goHome()" style="margin-top:16px">Ver produtos</button>
+      </div>
+      <div class="cart-footer" id="cartFooter">
+        <div class="cart-summary">
+          <div class="summary-row"><span>Subtotal</span><span id="cartSubtotal">R$ 0,00</span></div>
+          <div class="summary-row"><span>Taxa de entrega</span><span>R$ 5,00</span></div>
+          <div class="summary-row total"><span>Total</span><span id="cartTotal">R$ 0,00</span></div>
+        </div>
+        <button class="btn-primary big" onclick="goCheckout()">Finalizar pedido &rarr;</button>
+      </div>
+    </div>
+
+    <!-- CHECKOUT -->
+    <div class="page" id="pageCheckout">
+      <div class="page-header">
+        <button class="back-btn" onclick="openCart()">&larr;</button>
+        <h2>Finalizar pedido</h2><span></span>
+      </div>
+      <div class="checkout-form">
+        <div class="form-section">
+          <h3 class="form-title">&#x1F464; Seus dados</h3>
+          <div class="input-group"><label>Nome completo *</label><input type="text" id="custName" placeholder="Seu nome"/></div>
+          <div class="input-group"><label>WhatsApp *</label><input type="tel" id="custPhone" placeholder="(00) 00000-0000" oninput="maskPhone(this)"/></div>
+        </div>
+        <div class="form-section">
+          <h3 class="form-title">&#x1F4CD; Endere&ccedil;o de entrega</h3>
+          <div class="input-group"><label>Rua / Avenida *</label><input type="text" id="custStreet" placeholder="Nome da rua"/></div>
+          <div class="input-row">
+            <div class="input-group"><label>N&uacute;mero *</label><input type="text" id="custNumber" placeholder="123"/></div>
+            <div class="input-group"><label>Complemento</label><input type="text" id="custComplement" placeholder="Apto..."/></div>
+          </div>
+          <div class="input-group"><label>Bairro *</label><input type="text" id="custNeighborhood" placeholder="Seu bairro"/></div>
+          <div class="input-group"><label>Refer&ecirc;ncia</label><input type="text" id="custReference" placeholder="Perto de..."/></div>
+        </div>
+        <div class="form-section">
+          <h3 class="form-title">&#x1F4B3; Pagamento</h3>
+          <div class="payment-options">
+            <label class="payment-opt"><input type="radio" name="payment" value="dinheiro" checked/><span class="payment-card"><span class="pay-icon">&#x1F4B5;</span><span class="pay-label">Dinheiro</span></span></label>
+            <label class="payment-opt"><input type="radio" name="payment" value="pix"/><span class="payment-card"><span class="pay-icon">&#x1F4F1;</span><span class="pay-label">Pix</span></span></label>
+            <label class="payment-opt"><input type="radio" name="payment" value="cartao"/><span class="payment-card"><span class="pay-icon">&#x1F4B3;</span><span class="pay-label">Cart&atilde;o</span></span></label>
+          </div>
+          <div class="input-group" id="changeGroup"><label>Troco para quanto?</label><input type="text" id="custChange" placeholder="Ex: R$ 50,00"/></div>
+        </div>
+        <div class="form-section">
+          <h3 class="form-title">&#x1F4DD; Observa&ccedil;&otilde;es</h3>
+          <textarea id="custNotes" placeholder="Alguma instru&ccedil;&atilde;o especial?" rows="3"></textarea>
+        </div>
+        <div class="checkout-summary">
+          <div class="summary-row"><span>Subtotal</span><span id="checkoutSubtotal">R$ 0,00</span></div>
+          <div class="summary-row"><span>Entrega</span><span>R$ 5,00</span></div>
+          <div class="summary-row total"><span>Total</span><span id="checkoutTotal">R$ 0,00</span></div>
+        </div>
+        <button class="btn-primary big" onclick="submitOrder()">&#x2705; Confirmar pedido</button>
+      </div>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="page" id="pageSuccess">
+      <div class="success-container">
+        <div class="success-anim">&#x1F389;</div>
+        <h2>Pedido realizado!</h2>
+        <p class="success-order-id" id="successOrderId">#00000</p>
+        <p class="success-msg">Seu pedido foi recebido! Voc&ecirc; ser&aacute; contatado pelo WhatsApp em breve.</p>
+        <div class="status-tracker">
+          <div class="status-step active"><div class="step-dot">&#x1F4CB;</div><div class="step-label">Recebido</div></div>
+          <div class="status-line"></div>
+          <div class="status-step"><div class="step-dot">&#x1F468;&#x200D;&#x1F373;</div><div class="step-label">Preparando</div></div>
+          <div class="status-line"></div>
+          <div class="status-step"><div class="step-dot">&#x1F6F5;</div><div class="step-label">A caminho</div></div>
+          <div class="status-line"></div>
+          <div class="status-step"><div class="step-dot">&#x2705;</div><div class="step-label">Entregue</div></div>
+        </div>
+        <div class="success-actions">
+          <a id="whatsappConfirm" href="#" target="_blank" class="btn-whatsapp">&#x1F4F1; Confirmar no WhatsApp</a>
+          <button class="btn-secondary" onclick="goHome()">Fazer novo pedido</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="page" id="pageOrders">
+      <div class="page-header">
+        <button class="back-btn" onclick="goHome()">&larr;</button>
+        <h2>Meus Pedidos</h2><span></span>
+      </div>
+      <div id="ordersList" class="orders-list"></div>
+    </div>
+
+    <div class="page" id="pageCourier">
+      <div class="page-header">
+        <button class="back-btn" onclick="goHome()">&larr;</button>
+        <h2>Minhas Entregas</h2><span></span>
+      </div>
+      <div id="courierOrdersList" class="orders-list"></div>
+    </div>
+
+    <div class="page" id="pageOrderDetails">
+      <div class="page-header">
+        <button class="back-btn" onclick="backFromOrderDetails()">&larr;</button>
+        <h2>Detalhes do Pedido</h2><span></span>
+      </div>
+      <div id="orderDetailsContent" class="checkout-form">
+        <div class="empty-state">
+          <div class="empty-icon">&#x1F4CB;</div><p>Carregando pedido...</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="pageAdminTracking">
+      <div class="page-header">
+        <button class="back-btn" onclick="backFromAdminTracking()">&larr;</button>
+        <h2>Rastreamento da Entrega</h2><span></span>
+      </div>
+      <div id="adminTrackingContent" class="checkout-form">
+        <div class="empty-state">
+          <div class="empty-icon">&#x1F6F5;</div><p>Carregando pedido...</p>
+        </div>
+      </div>
+    </div>
+
+  
+    <!-- PROFILE -->
+    <div class="page" id="pageProfile">
+      <div class="page-header">
+        <button class="back-btn" onclick="goHome()">&larr;</button>
+        <h2>Meu Perfil</h2><span></span>
+      </div>
+      <div class="checkout-form">
+        <div class="form-section">
+          <h3 class="form-title">Dados da conta</h3>
+          <div class="input-group">
+            <label>Nome</label>
+            <input type="text" id="profileName" placeholder="Seu nome completo"/>
+          </div>
+          <div class="input-group">
+            <label>E-mail</label>
+            <input type="email" id="profileEmail" readonly/>
+          </div>
+        </div>
+        <div class="form-section">
+          <h3 class="form-title">Informacoes pessoais</h3>
+          <div class="input-group">
+            <label>WhatsApp</label>
+            <input type="tel" id="profilePhone" placeholder="(00) 00000-0000" oninput="maskPhone(this)"/>
+          </div>
+          <div class="input-group">
+            <label>Data de nascimento</label>
+            <input type="date" id="profileBirthDate"/>
+          </div>
+        </div>
+        <button class="btn-primary big" onclick="saveProfilePanel()">Salvar perfil</button>
+        <div class="form-section">
+          <h3 class="form-title">Meus pedidos</h3>
+          <div id="profileOrdersList" class="orders-list"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="goHome()" id="navHome"><span class="nav-icon">&#x1F3E0;</span><span class="nav-label">In&iacute;cio</span></button>
+    <button class="nav-item" onclick="openCart()" id="navCart"><span class="nav-icon">&#x1F6D2;</span><span class="nav-label">Carrinho</span></button>
+    <button class="nav-item" onclick="openOrders()" id="navOrders"><span class="nav-icon">&#x1F4CB;</span><span class="nav-label">Pedidos</span></button>
+  </nav>
+
+  <div class="account-menu-backdrop" id="accountMenuBackdrop" onclick="closeAccountMenu()"></div>
+  <div class="account-menu" id="accountMenu" onclick="event.stopPropagation()"></div>
+</div>
+
+<!-- DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="product-drawer" id="productDrawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-content" id="drawerContent"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+<div class="sheet-overlay" id="locationOverlay" style="display:none" onclick="closeLocationModal()">
+  <div class="sheet-modal" onclick="event.stopPropagation()">
+    <div class="sheet-header">
+      <h3>Endereco de entrega</h3>
+      <button class="sheet-close" onclick="closeLocationModal()">x</button>
+    </div>
+    <form class="sheet-form" onsubmit="submitLocation(event)">
+      <label for="locationInput">Onde entregar?</label>
+      <input id="locationInput" type="text" placeholder="Rua, numero, bairro" oninput="onLocationInput(this.value)" autocomplete="street-address"/>
+      <p class="sheet-help">Exemplo: Rua das Flores, 120 - Centro</p>
+      <div class="sheet-actions">
+        <button type="button" class="btn-secondary" onclick="clearLocation()">Limpar</button>
+        <button type="submit" class="btn-primary">Confirmar endereco</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="authOverlay" style="display:none" onclick="closeAuthModal()">
+  <div class="sheet-modal auth-modal" onclick="event.stopPropagation()">
+    <div class="sheet-header">
+      <h3 id="authTitle">Entrar na conta</h3>
+      <button class="sheet-close" onclick="closeAuthModal()">x</button>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin" onclick="switchAuthMode('login')">Entrar</button>
+      <button class="auth-tab" id="tabRegister" onclick="switchAuthMode('register')">Criar conta</button>
+    </div>
+    <div id="authFeedback" class="auth-feedback" style="display:none"></div>
+    <form id="loginForm" class="sheet-form auth-form" onsubmit="submitLogin(event)">
+      <label for="loginEmail">E-mail</label>
+      <input id="loginEmail" type="email" required autocomplete="email" placeholder="seu@email.com"/>
+      <label for="loginPassword">Senha</label>
+      <input id="loginPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Sua senha"/>
+      <button type="submit" class="btn-primary" id="loginSubmitBtn">Entrar</button>
+    </form>
+    <form id="registerForm" class="sheet-form auth-form" style="display:none" onsubmit="submitRegister(event)">
+      <label for="registerName">Nome</label>
+      <input id="registerName" type="text" required minlength="2" autocomplete="name" placeholder="Seu nome"/>
+      <label for="registerBirthDate">Data de nascimento</label>
+      <input id="registerBirthDate" type="date" required autocomplete="bday"/>
+      <label for="registerEmail">E-mail</label>
+      <input id="registerEmail" type="email" required autocomplete="email" placeholder="seu@email.com"/>
+      <label for="registerPassword">Senha</label>
+      <input id="registerPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Minimo 6 caracteres"/>
+      <label for="registerConfirmPassword">Confirmar senha</label>
+      <input id="registerConfirmPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Repita a senha"/>
+      <button type="submit" class="btn-primary" id="registerSubmitBtn">Criar conta</button>
+    </form>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="modal-overlay" id="adminOverlay" style="display:none" onclick="closeAdmin()">
+  <div class="admin-modal" onclick="event.stopPropagation()">
+    <div class="admin-header">
+      <h3>&#x2699;&#xFE0F; Painel Admin</h3>
+      <button onclick="closeAdmin()">&#x2715;</button>
+    </div>
+    <div class="admin-tabs">
+      <button class="admin-tab active" onclick="adminTab('orders',this)">Pedidos</button>
+      <button class="admin-tab" onclick="adminTab('couriers',this)">Entregadores</button>
+      <button class="admin-tab" onclick="adminTab('financial',this)">Financeiro</button>
+      <button class="admin-tab" onclick="adminTab('products',this)">Produtos</button>
+      <button class="admin-tab" onclick="adminTab('categories',this)">Categorias</button>
+    </div>
+    <div class="admin-body" id="adminBody"></div>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="adminProductEditOverlay" style="display:none" onclick="closeProductEditModal()">
+  <div class="sheet-modal admin-edit-modal" onclick="event.stopPropagation()">
+    <div class="sheet-header">
+      <h3>Editar Produto</h3>
+      <button class="sheet-close" onclick="closeProductEditModal()">x</button>
+    </div>
+    <form class="sheet-form" onsubmit="submitProductEditFromAdmin(event)">
+      <div class="input-group">
+        <label for="editProdNome">Nome do produto</label>
+        <input id="editProdNome" type="text" required placeholder="Nome do produto"/>
+      </div>
+      <div class="input-group">
+        <label for="editProdDescricao">Descrição curta</label>
+        <input id="editProdDescricao" type="text" placeholder="Ex: Hambúrguer com queijo e bacon" />
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label for="editProdCategoria">Categoria</label>
+          <input id="editProdCategoria" type="text" required placeholder="Categoria (ex: Hambúrgueres)"/>
+        </div>
+        <div class="input-group">
+          <label for="editProdSub">Subcategoria</label>
+          <input id="editProdSub" type="text" placeholder="Subcategoria (opcional)"/>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label for="editProdPreco">Preco</label>
+          <input id="editProdPreco" type="text" required placeholder="Ex: 12,90"/>
+        </div>
+        <div class="input-group">
+          <label for="editProdPrecoPromo">Preco promocional (opcional)</label>
+          <input id="editProdPrecoPromo" type="text" placeholder="Ex: 9,90"/>
+        </div>
+        <div class="input-group">
+          <label for="editProdEstoque">Estoque</label>
+          <input id="editProdEstoque" type="number" min="0" placeholder="Ex: 99"/>
+        </div>
+      </div>
+      <div class="input-group">
+        <label for="editProdImage">Imagem (URL)</label>
+        <input id="editProdImage" type="text" placeholder="https://..."/>
+      </div>
+      <div class="input-row">
+        <label style="display:flex;gap:8px;align-items:center"><input id="editProdDisponivel" type="checkbox"/> Disponível</label>
+        <label style="display:flex;gap:8px;align-items:center"><input id="editProdDestaque" type="checkbox"/> Destaque</label>
+        <label style="display:flex;gap:8px;align-items:center"><input id="editProdPromocao" type="checkbox"/> Promoção</label>
+      </div>
+      <div class="input-group">
+        <label for="editProdAdicionais">Adicionais / Extras (formato: Nome:preco, separados por vírgula)</label>
+        <input id="editProdAdicionais" type="text" placeholder="Queijo:3,Bacon:4" />
+      </div>
+      <div class="input-group">
+        <label for="editProdOrder">Ordem de exibição (opcional)</label>
+        <input id="editProdOrder" type="number" placeholder="0" />
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-secondary" onclick="closeProductEditModal()">Cancelar</button>
+        <button type="submit" class="btn-primary">Salvar alteracoes</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script src="app-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="order-tracking-map.js"></script>
+<script src="kr-delivery.js"></script>
+</body>
+</html>
+
+
+
+
+
+

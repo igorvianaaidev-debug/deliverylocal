@@ -1,0 +1,20 @@
+{
+  "name": "delivery",
+  "private": true,
+  "scripts": {
+    "sync:env": "node scripts/sync-env.js",
+    "prepare:hosting": "node scripts/prepare-hosting.js",
+    "dev": "npm run sync:env && npx serve .",
+    "serve": "npm run sync:env && npx serve .",
+    "deploy": "firebase deploy --only hosting"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "firebase": "^12.11.0",
+    "leaflet": "^1.9.4"
+  }
+}
